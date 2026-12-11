@@ -29,6 +29,8 @@ jobs:
     steps:
       - name: Run Tiny Tapeout Precheck
         uses: TinyTapeout/tt-gds-action/precheck@tt10
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }
 
   gl_test:
     needs: gds
