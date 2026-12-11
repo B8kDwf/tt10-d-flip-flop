@@ -6,7 +6,67 @@ on:
 
 jobs:
   gds:
+    runs-on: ubuntu-24.04name: gds
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  gds:
     runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repo
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Remove flaky Microsoft apt repo
+        run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+
+      - name: Build GDS
+        uses: TinyTapeout/tt-gds-action@tt10
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          flow: openlane2
+
+  precheck:
+    needs: gds
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Run Tiny Tapeout Precheck
+        uses: TinyTapeout/tt-gds-action/precheck@tt10
+
+  gl_test:
+    needs: gds
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repo
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Remove flaky Microsoft apt repo
+        run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+
+      - name: GL test
+        uses: TinyTapeout/tt-gds-action/gl_test@tt10
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  viewer:
+    needs: gds
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write      # to deploy to Pages
+      id-token: write   # to verify the deployment originates from an appropriate source
+    steps:
+      - id: deployment
+        uses: TinyTapeout/tt-gds-action/viewer@tt10
     steps:
       - name: checkout repo
         uses: actions/checkout@v4
